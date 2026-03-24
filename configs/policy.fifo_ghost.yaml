@@ -1,0 +1,5 @@
+policy:
+  admission: fifo_ghost
+  ghost_capacity_keys: 200000
+  ghost_eviction_policy: fifo
+  eviction: fifo

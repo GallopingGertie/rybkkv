@@ -1,0 +1,12 @@
+workload:
+  num_requests: 200000
+  concurrency: 128
+  num_unique_keys: 20000
+  zipf_alpha: 1.2
+  prefill_fraction: 0.30
+  read_write_ratio: 0.9
+  ttl_ms: 3600000
+  value_size_bytes: 262144  # 256 KiB
+  model_size_tag: "32b"
+  tokens_mean: 1024
+  tokens_std: 256

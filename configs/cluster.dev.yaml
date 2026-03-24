@@ -1,0 +1,51 @@
+controller:
+  host: 127.0.0.1
+  port: 18080
+
+datanodes:
+  - id: node1
+    host: 127.0.0.1
+    port: 18081
+    max_bytes: 21474836480  # 20 GiB
+    data_dir: ./data/node1
+  - id: node2
+    host: 127.0.0.1
+    port: 18082
+    max_bytes: 21474836480
+    data_dir: ./data/node2
+  - id: node3
+    host: 127.0.0.1
+    port: 18083
+    max_bytes: 21474836480
+    data_dir: ./data/node3
+
+ring:
+  virtual_nodes: 128
+  routing_group_size: 1
+
+sdk:
+  l1_capacity_bytes: 1073741824  # 1 GiB
+  l1_ttl_ms: 1800000  # 30 min
+  l1_shards: 64
+  l1_admit_on_remote_hit: true
+  l1_admit_on_compute: true
+  heat_report_sample_rate: 0.1
+  ring_refresh_sec: 10
+  request_timeout_ms: 2000
+
+store:
+  segment_size_bytes: 268435456  # 256 MiB
+  fsync_mode: interval
+  fsync_interval_ms: 1000
+  high_watermark_ratio: 0.95
+  low_watermark_ratio: 0.90
+  default_ttl_ms: 3600000  # 1 hour
+  vacuum_dead_ratio_threshold: 0.5
+
+policy:
+  admission: fifo
+  eviction: fifo
+
+namespaces:
+  default_quota_bytes: 10737418240  # 10 GiB
+  default_ttl_ms: 3600000

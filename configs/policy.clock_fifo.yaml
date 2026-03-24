@@ -1,0 +1,4 @@
+policy:
+  admission: fifo
+  eviction: clock_fifo
+  clock_writeback_ratio: 0.5
