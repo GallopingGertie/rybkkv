@@ -1,0 +1,11 @@
+mode: "pd_disagg"
+role: "kv_consumer"
+
+namespace:
+  tenant: "default"
+  stage: "decode"
+
+vllm_connector:
+  enable_async_save: false
+  enable_async_load: true
+  fail_open: true

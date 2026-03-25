@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+from typing import Any
 
 
 class RemoteGetRequest(BaseModel):
@@ -26,3 +27,22 @@ class RemotePutRequest(BaseModel):
     compute_cost_ms: int = 0
     tokens: int = 0
     model_size_tag: str = ""
+
+
+class BlockPutRequest(BaseModel):
+    blocks: list[dict[str, Any]]
+    namespace: str
+    model_fingerprint: str
+
+
+class BlockGetRequest(BaseModel):
+    block_keys: list[dict[str, Any]]
+    namespace: str
+    model_fingerprint: str
+
+
+class BlockHeadRequest(BaseModel):
+    block_keys: list[dict[str, Any]]
+    namespace: str
+    model_fingerprint: str
+

@@ -1,0 +1,11 @@
+mode: "pd_disagg"
+role: "kv_producer"
+
+namespace:
+  tenant: "default"
+  stage: "prefill"
+
+vllm_connector:
+  enable_async_save: true
+  enable_async_load: false
+  fail_open: true

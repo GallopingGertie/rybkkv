@@ -173,3 +173,64 @@ async def namespace_delete(namespace: str):
 @router.post("/vacuum")
 async def vacuum():
     return {"ok": True, "message": "Vacuum not implemented in v1"}
+
+
+@router.post("/v1/blocks/put-batch")
+async def put_batch_blocks(request: Request):
+    from kvpilot.common.models import BatchPutBlocksRequest, BatchPutBlocksResponse
+    
+    body = await request.json()
+    req = BatchPutBlocksRequest(**body)
+    
+    if not hasattr(store, 'put_blocks'):
+        raise HTTPException(status_code=501, detail="Batch block API not implemented")
+    
+    result = store.put_blocks(req.blocks, req.namespace, req.model_fingerprint)
+    return result.model_dump()
+
+
+@router.post("/v1/blocks/get-batch")
+async def get_batch_blocks(request: Request):
+    from kvpilot.common.models import BatchGetBlocksRequest, BatchGetBlocksResponse
+    
+    body = await request.json()
+    req = BatchGetBlocksRequest(**body)
+    
+    if not hasattr(store, 'get_blocks'):
+        raise HTTPException(status_code=501, detail="Batch block API not implemented")
+    
+    result = store.get_blocks(req.block_keys, req.namespace, req.model_fingerprint)
+    return result.model_dump()
+
+
+@router.post("/v1/blocks/head-batch")
+async def head_batch_blocks(request: Request):
+    from kvpilot.common.models import BatchGetBlocksRequest
+    
+    body = await request.json()
+    req = BatchGetBlocksRequest(**body)
+    
+    if not hasattr(store, 'head_blocks'):
+        raise HTTPException(status_code=501, detail="Batch block API not implemented")
+    
+    result = store.head_blocks(req.block_keys, req.namespace, req.model_fingerprint)
+    return result.model_dump()
+
+
+@router.delete("/v1/blocks/delete-prefix")
+async def delete_prefix_blocks(namespace: str, request_key_prefix: str):
+    if not hasattr(store, 'delete_request_prefix'):
+        raise HTTPException(status_code=501, detail="Batch block API not implemented")
+    
+    count = store.delete_request_prefix(namespace, request_key_prefix)
+    return {"deleted": True, "count": count}
+
+
+@router.get("/v1/blocks/stats")
+async def get_block_stats(namespace: str = None):
+    if not hasattr(store, 'get_block_stats'):
+        return {"blocks": 0, "bytes": 0, "layers": {}}
+    
+    stats = store.get_block_stats(namespace)
+    return stats
+

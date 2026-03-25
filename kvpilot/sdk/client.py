@@ -210,6 +210,130 @@ class KVCacheClient:
             except Exception:
                 pass
 
+
+class BlockClientMixin:
+    
+    async def put_blocks(self, blocks: list[dict], namespace: str, model_fingerprint: str, node=None):
+        from kvpilot.sdk.protocol import BlockPutRequest
+        from kvpilot.common.models import BatchPutBlocksResponse
+        
+        if not node:
+            ring = await self.router.get_ring()
+            if not ring.nodes:
+                return BatchPutBlocksResponse(rejected_count=len(blocks), errors=["No nodes available"])
+            node = ring.nodes[0]
+        
+        url = f"http://{node.host}:{node.port}/v1/blocks/put-batch"
+        timeout = getattr(self, 'request_timeout_ms', 5000) / 1000.0
+        
+        payload = {
+            "blocks": blocks,
+            "namespace": namespace,
+            "model_fingerprint": model_fingerprint,
+        }
+        
+        async with httpx.AsyncClient() as client:
+            try:
+                resp = await client.post(url, json=payload, timeout=timeout)
+                resp.raise_for_status()
+                data = resp.json()
+                return BatchPutBlocksResponse(**data)
+            except Exception as e:
+                return BatchPutBlocksResponse(
+                    rejected_count=len(blocks),
+                    errors=[str(e)]
+                )
+    
+    async def get_blocks(self, block_keys: list[dict], namespace: str, model_fingerprint: str, node=None):
+        from kvpilot.sdk.protocol import BlockGetRequest
+        from kvpilot.common.models import BatchGetBlocksResponse
+        
+        if not node:
+            ring = await self.router.get_ring()
+            if not ring.nodes:
+                return BatchGetBlocksResponse(misses=block_keys)
+            node = ring.nodes[0]
+        
+        url = f"http://{node.host}:{node.port}/v1/blocks/get-batch"
+        timeout = getattr(self, 'request_timeout_ms', 5000) / 1000.0
+        
+        payload = {
+            "block_keys": block_keys,
+            "namespace": namespace,
+            "model_fingerprint": model_fingerprint,
+        }
+        
+        async with httpx.AsyncClient() as client:
+            try:
+                resp = await client.post(url, json=payload, timeout=timeout)
+                resp.raise_for_status()
+                data = resp.json()
+                return BatchGetBlocksResponse(**data)
+            except Exception as e:
+                return BatchGetBlocksResponse(misses=block_keys)
+    
+    async def head_blocks(self, block_keys: list[dict], namespace: str, model_fingerprint: str, node=None):
+        from kvpilot.sdk.protocol import BlockHeadRequest
+        from kvpilot.common.models import BatchGetBlocksResponse
+        
+        if not node:
+            ring = await self.router.get_ring()
+            if not ring.nodes:
+                return BatchGetBlocksResponse(misses=block_keys)
+            node = ring.nodes[0]
+        
+        url = f"http://{node.host}:{node.port}/v1/blocks/head-batch"
+        timeout = getattr(self, 'request_timeout_ms', 5000) / 1000.0
+        
+        payload = {
+            "block_keys": block_keys,
+            "namespace": namespace,
+            "model_fingerprint": model_fingerprint,
+        }
+        
+        async with httpx.AsyncClient() as client:
+            try:
+                resp = await client.post(url, json=payload, timeout=timeout)
+                resp.raise_for_status()
+                data = resp.json()
+                return BatchGetBlocksResponse(**data)
+            except Exception:
+                return BatchGetBlocksResponse(misses=block_keys)
+    
+    async def delete_request_prefix(self, namespace: str, request_key_prefix: str, node=None):
+        if not node:
+            ring = await self.router.get_ring()
+            if not ring.nodes:
+                return {"deleted": False, "count": 0}
+            node = ring.nodes[0]
+        
+        url = f"http://{node.host}:{node.port}/v1/blocks/delete-prefix"
+        params = {
+            "namespace": namespace,
+            "request_key_prefix": request_key_prefix,
+        }
+        
+        async with httpx.AsyncClient() as client:
+            try:
+                resp = await client.delete(url, params=params, timeout=5.0)
+                resp.raise_for_status()
+                return resp.json()
+            except Exception:
+                return {"deleted": False, "count": 0}
+    
+    async def async_put_blocks(self, blocks: list[dict], namespace: str, model_fingerprint: str):
+        import asyncio
+        return await asyncio.create_task(self.put_blocks(blocks, namespace, model_fingerprint))
+    
+    async def async_get_blocks(self, block_keys: list[dict], namespace: str, model_fingerprint: str):
+        import asyncio
+        return await asyncio.create_task(self.get_blocks(block_keys, namespace, model_fingerprint))
+
+
+class KVCacheBlockClient(KVCacheClient, BlockClientMixin):
+    pass
+
+
         return DeleteResponse(deleted=True)
 
     async def _remote_get(self, node, req: GetRequest) -> Optional[bytes]:

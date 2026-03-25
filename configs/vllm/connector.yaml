@@ -1,0 +1,19 @@
+vllm_connector:
+  enable_async_save: true
+  enable_async_load: true
+  request_timeout_ms: 5000
+  batch_get_max_blocks: 1000
+  batch_put_max_blocks: 1000
+  namespace_template: "{tenant}:{model_name}:{model_revision}:{kv_dtype}:bs{block_size}:tp{tp}:pp{pp}"
+  fail_open: true
+  partial_hit_policy: "fail_open_all"
+  max_inflight_loads: 10
+  max_inflight_saves: 10
+  io_workers: 4
+
+controller:
+  url: "http://localhost:7000"
+
+datanode:
+  timeout_ms: 5000
+  retry_attempts: 2

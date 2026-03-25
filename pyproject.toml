@@ -33,6 +33,22 @@ dev = [
     "black>=23.12.0",
     "ruff>=0.1.9",
 ]
+vllm = [
+    "vllm>=0.4.0",
+    "torch>=2.1.0",
+    "aiofiles>=23.0.0",
+    "tenacity>=8.0.0",
+]
+dev-vllm = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-timeout>=2.2.0",
+    "httpx>=0.26.0",
+]
+
+[project.scripts]
+kvpilot-vllm-validate = "kvpilot.integrations.vllm.validate:main"
+kvpilot-vllm-bench = "kvpilot.integrations.vllm.bench:main"
 
 [tool.setuptools.packages.find]
 where = ["."]

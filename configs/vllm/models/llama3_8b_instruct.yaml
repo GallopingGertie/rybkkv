@@ -1,0 +1,12 @@
+model_profile:
+  model_name: "meta-llama/Meta-Llama-3-8B-Instruct"
+  model_revision: "main"
+  kv_dtype: "float16"
+  block_size_tokens: 16
+  num_layers: 32
+  num_kv_heads: 8
+  head_size: 128
+  attention_backend: "flash_attn"
+  tensor_parallel_size: 1
+  pipeline_parallel_size: 1
+  kv_layout_version: "v1"

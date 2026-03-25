@@ -1,0 +1,12 @@
+mode: "prefix_reuse"
+role: "kv_both"
+
+namespace:
+  tenant: "default"
+  stage: "exp"
+
+vllm_connector:
+  enable_async_save: true
+  enable_async_load: true
+  fail_open: true
+  partial_hit_policy: "fail_open_all"

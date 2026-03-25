@@ -12,3 +12,24 @@ class DataNodeUnavailable(KVCacheError):
 
 class WritebackFailed(KVCacheError):
     pass
+
+
+class RemoteBlockMissError(KVCacheError):
+    pass
+
+
+class RemotePartialHitError(KVCacheError):
+    pass
+
+
+class RemoteValidationError(KVCacheError):
+    pass
+
+
+class RemoteLoadTimeoutError(KVCacheError):
+    pass
+
+
+class RemoteSaveTimeoutError(KVCacheError):
+    pass
+
