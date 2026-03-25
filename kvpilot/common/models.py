@@ -179,6 +179,7 @@ class BlockKey(BaseModel):
     is_prefill: bool = True
     token_start: int = 0
     token_end: int = 0
+    kv_group_id: int = 0
 
 
 class BlockMeta(BaseModel):
@@ -186,6 +187,8 @@ class BlockMeta(BaseModel):
     num_tokens: int
     dtype: str
     shape: list[int]
+    layout_version: str = "v1"
+    backend_type: str = "unknown"
     checksum: str
     created_at_ms: int
     expire_at_ms: int
@@ -260,4 +263,37 @@ class VLLMExperimentResult(BaseModel):
     remote_bytes_read: int = 0
     remote_bytes_written: int = 0
     fallback_count: int = 0
+
+
+class KVLayoutInfo(BaseModel):
+    backend_type: str
+    is_mla: bool = False
+    kv_rank: int = 4
+    page_size: int = 16
+    block_size_tokens: int = 16
+    layout_version: str = "v1"
+
+
+class EncodedBlock(BaseModel):
+    key: BlockKey
+    meta: BlockMeta
+    payload: bytes
+    
+    class Config:
+        arbitrary_types_allowed = True
+
+
+class InjectionReport(BaseModel):
+    loaded_blocks: int = 0
+    loaded_tokens: int = 0
+    missing_blocks: list[BlockKey] = Field(default_factory=list)
+    checksum_failed_blocks: list[BlockKey] = Field(default_factory=list)
+
+
+class ProbeResult(BaseModel):
+    max_matched_tokens: int = 0
+    matched_blocks: int = 0
+    per_layer_hits: Dict[str, int] = Field(default_factory=dict)
+    partial_hit: bool = False
+    datanode_distribution: Dict[str, int] = Field(default_factory=dict)
 

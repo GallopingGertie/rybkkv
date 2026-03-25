@@ -2,7 +2,7 @@ import asyncio
 import logging
 from typing import List, Dict, Any, Optional
 from kvpilot.sdk.client import KVCacheBlockClient
-from kvpilot.common.models import BlockKey, BatchGetBlocksResponse, BatchPutBlocksResponse
+from kvpilot.common.models import BlockKey, BatchGetBlocksResponse, BatchPutBlocksResponse, ProbeResult
 from kvpilot.sdk.errors import RemoteLoadTimeoutError, RemoteSaveTimeoutError
 
 logger = logging.getLogger(__name__)
@@ -23,13 +23,51 @@ class BlockTransport:
         self.timeout_ms = timeout_ms
         self.max_batch_size = max_batch_size
     
+    async def probe_request_prefix(
+        self,
+        block_keys: List[BlockKey],
+        namespace: str,
+        model_fingerprint: str,
+        block_size_tokens: int = 16,
+    ) -> ProbeResult:
+        try:
+            block_keys_dicts = [bk.model_dump() for bk in block_keys]
+            
+            response = await asyncio.wait_for(
+                self.client.head_blocks(block_keys_dicts, namespace, model_fingerprint),
+                timeout=self.timeout_ms / 1000.0
+            )
+            
+            per_layer_hits = {}
+            for hit in response.hits:
+                layer_name = hit["key"]["layer_name"]
+                per_layer_hits[layer_name] = per_layer_hits.get(layer_name, 0) + 1
+            
+            matched_blocks = len(response.hits)
+            max_matched_tokens = matched_blocks * block_size_tokens
+            partial_hit = matched_blocks > 0 and len(response.misses) > 0
+            
+            return ProbeResult(
+                max_matched_tokens=max_matched_tokens,
+                matched_blocks=matched_blocks,
+                per_layer_hits=per_layer_hits,
+                partial_hit=partial_hit,
+                datanode_distribution={},
+            )
+            
+        except asyncio.TimeoutError:
+            logger.warning(f"Probe timeout after {self.timeout_ms}ms")
+            return ProbeResult()
+        except Exception as e:
+            logger.error(f"Failed to probe request prefix: {str(e)}")
+            return ProbeResult()
+    
     async def fetch_blocks_for_request(
         self,
         block_keys: List[BlockKey],
         namespace: str,
         model_fingerprint: str,
     ) -> BatchGetBlocksResponse:
-        
         try:
             block_keys_dicts = [bk.model_dump() for bk in block_keys]
             
@@ -66,7 +104,6 @@ class BlockTransport:
         namespace: str,
         model_fingerprint: str,
     ) -> BatchPutBlocksResponse:
-        
         try:
             batches = [
                 blocks[i:i + self.max_batch_size]
@@ -101,35 +138,11 @@ class BlockTransport:
                 errors=[str(e)],
             )
     
-    async def probe_request_prefix(
-        self,
-        block_keys: List[BlockKey],
-        namespace: str,
-        model_fingerprint: str,
-    ) -> Dict[str, int]:
-        
-        try:
-            block_keys_dicts = [bk.model_dump() for bk in block_keys]
-            response = await asyncio.wait_for(
-                self.client.head_blocks(block_keys_dicts, namespace, model_fingerprint),
-                timeout=self.timeout_ms / 1000.0
-            )
-            
-            return {
-                "total": len(block_keys),
-                "hits": len(response.hits),
-                "misses": len(response.misses),
-            }
-        except Exception as e:
-            logger.error(f"Failed to probe request prefix: {str(e)}")
-            return {"total": len(block_keys), "hits": 0, "misses": len(block_keys)}
-    
     async def cleanup_request_prefix(
         self,
         namespace: str,
         request_key: str,
     ) -> int:
-        
         try:
             result = await self.client.delete_request_prefix(namespace, request_key)
             return result.get("count", 0)
